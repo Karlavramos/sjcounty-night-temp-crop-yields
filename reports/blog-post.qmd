@@ -1,0 +1,223 @@
+---
+title: ""
+subtitle: "Night Temperatures and San Joaquin County's Crops"
+author: "Karla V. Ramos"
+date: 2026-12-11
+format: html
+execute:
+  warning: false
+  message: false
+---
+# Question & Context
+
+My interest in this topic is deeply connected to the people of San Joaquin County. Agriculture here is a food source for many people, an economic foundation for local communities, and part of a long history of immigrant and undocumented workers. As climate change makes these crops more vulnerable, it will affect all of those people.
+
+My family's connection to agriculture and farming goes back hundreds of years in Mexico and Guatemala, and my grandfather carried it to the United States through the Bracero Program. This industry opened doors for those who paved the way for me to be where I am today.
+
+The purpose of this analysis is to explore how often nighttime temperatures have dropped below approximate crop damage thresholds, and whether those cold nights are associated with changes in crop yield. I focus on the crops with the biggest impact on San Joaquin County's local economy, which are also a source of employment for many people.
+
+# Data & Cleaning
+### Libraries Utilized 
+```{r}
+# Load packages 
+library(tidyverse)
+library(janitor) # expedite the initial data exploration and cleaning
+library(dplyr) 
+library(lubridate)
+library(ggplot2)
+library(plotly)
+library(knitr)
+theme_set(theme_bw())
+set.seed(222)
+```
+
+# About the data
+
+- Crop Yields:
+    The crop yield data was downloaded from Core on Agriculture, Logistics, and Globalization (CalAg), a UC Davis Department of Agricultural and Resource Economics and UC ANR extension research lab. They have compiled County Agricultural Commissioner Reports from 1928–2025. 
+
+```{r}
+crop_yields <- read_csv('data/cleaned_county_ag_all_crops_web.csv') |> 
+clean_names() |> 
+  filter(county == "San Joaquin") |>
+  filter(crop %in% c("Almonds, All", "Walnuts") |
+         (crop == "Berries, All" & subcommodity == "Blueberries") |
+         (crop == "Tomatoes, All" & subcommodity == "Fresh"))  |>
+  mutate(crops = case_when(
+    crop == "Almonds, All"               ~ "Almonds",
+    crop == "Tomatoes, All"              ~ "Tomatoes",
+    crop == "Berries, All" ~ "Blueberries",
+    .default = crop   # keeps "Walnuts" instead of NA
+  )) |>
+  select(crops, year, yield,county) |> 
+  filter(year >= 1995)
+```
+
+```{r}
+# Custom color pallete for each crop 
+crop_colours <- c(Almonds     = "#b59e85",
+                  Blueberries = "#464196",
+                  Tomatoes    = "#ff6347",
+                  Walnuts     = "#46290a")
+
+# Visualize raw data of crop yield per year
+ggplot(crop_yields, aes(x = year, y = yield, colour = crops)) +
+  geom_line() +
+  scale_colour_manual(values = crop_colours) +
+  facet_wrap(~ crops, scales = "free")
+```
+
+- Temperature thresholds (I gathered it myself....) 
+```{r}
+# Crop Minimum Temperature threshold
+crop_thresholds <- read_csv('data/crop_cold_thresholds_clean.csv') |> 
+  filter(crop != "Cherries")
+```
+
+- Raw Daily Temperature (°F): 
+    Daily minimum temperature was downloaded from NOAA National Centers for Environmental information, Climate at a Glance: County Time Series. It was filtered on the webiste to include minimum temperature for (date range) in the San Joaquin County. 
+
+```{r}
+# Daily minimum temperature for 1898 - 2026:
+daily_night_temps <- read_csv('data/Stockton_dailytemp.csv') |> 
+  clean_names() |> 
+  select(name, date,tmin) |> 
+  mutate(year = year(date)) |> 
+  filter(year(date) >= 1995)
+```
+
+```{r}
+daily_night_temps |>
+  cross_join(crop_thresholds) |> 
+  ggplot(aes(date, tmin)) +
+  geom_line(size = 0.3,colour = "#2422226d") +
+  geom_hline(aes(yintercept = threshold_f, colour = crop),
+             linetype = "dashed", linewidth = 0.7) +
+  scale_colour_manual(values = crop_colours) +
+  facet_wrap(~ crop) +
+  labs(title = "Daily minimum temperature vs. crop cold thresholds",
+       x = NULL, y = "Daily minimum temperature (°F)") +
+  theme_minimal()
+```
+
+- Night Counts: 
+  The Daily temperature data is passed through a loop that counts for each crop, how many nights per year were at or below that crop's cold threshold, then stacks the results into one table.
+
+```{r}
+night_temp <- NULL
+
+for (i in seq_len(nrow(crop_thresholds))) {
+  crop_name <- crop_thresholds$crop[i]
+
+  df <- daily_night_temps |>
+    group_by(year = year(date)) |>
+    summarise(night_count = sum(tmin <= crop_thresholds$threshold_f[i], na.rm = TRUE)) |>
+    mutate(crop = crop_name)
+
+  night_temp <- rbind(night_temp, df)
+}
+```
+
+- Evapotranspiration (inches per day): 
+    Daily evapotranspiration data was sourced from The California Irrigation Management Information System (CIMIS), specificically weather monitor #70 Manteca because it is active and has the most data available Data from 1987. 
+
+    The code beow shows how I turns daily ETo into a yearly total, by grouping by year and taking the sum. 
+
+```{r}
+# Evapotranspiration data 
+annual_eto <- read_csv('data/daily_eto_variance_report.csv') |> 
+  clean_names() |> 
+    select(date, target_year_e_to_in) |> 
+    drop_na(target_year_e_to_in) |> 
+    mutate(date = mdy(date)) |> 
+    group_by(year = year(date)) |> 
+    summarize(annual_eto = sum(target_year_e_to_in, na.rm = TRUE))   
+
+```
+
+- Water Year Class: 
+    Water Year Hydrologic Classification Indices data was sourced from the Department of Water Resources based on measured San Joaquin River runoff (in million acre-feet) of natural water production. It is then classified into categories listed below: 
+
+    San Joaquin Valley Water Year Hydrologic Classification:
+    Year Type:      Water Year Index:
+    Wet             Equal to or greater than 3.8
+    Above Normal    Greater than 3.1, and less than 3.8
+    Below Normal    Greater than 2.5, and equal to or less than 3.1
+    Dry             Greater than 2.1, and equal to or less than 2.5
+    Critical        Equal to or less than 2.1
+
+* For my analysis, I regrouped for Wet, Normal[Above Normal & Below Normal], and Dry[Dry & Critical]. 
+
+```{r}
+# San Joaquin Valley Water Year Hydrologic Classification:
+water_year_class <- read_csv('data/cdec-water-year-type-jun-2025.csv') |> 
+  clean_names() |> 
+  filter(area == "San Joaquin Valley") |>
+  mutate(water_class = case_when(
+    wyt == "W"            ~ "wet",
+    wyt %in% c("AN", "BN") ~ "normal",
+    wyt %in% c("C", "D")   ~ "dry"
+  ),
+  water_class = factor(water_class, levels = c("normal", "wet", "dry"))) |>
+  select(-wyt, -area) |>
+  rename(year = wy)
+```
+
+# Analysis
+## Analysis plan 
+
+
+This analysis asks how often, over the past 30 years (1995–2025), the county's highest-value crops have experienced nighttime temperatures at or below a threshold that could affect their yield, and whether those cold nights are associated with lower yields.
+
+The crops were chosen from the top 10 agricultural commodities stated in the 2025 San Joaquin County Crop Report, highlighted for their top production value. These crops best fit the scope of this analysis, my interests, and thresholds information was clear. 
+
+- Almonds (#1)
+- Walnuts (#3)
+- Tomatoes (#8)
+- Blueberries (#9)
+
+I will fit a multiple linear regression on log yield with cold-night count as the predictor of interest. Log yield is included to normalize output for better comparison.
+
+Crop is included to account for differences in average yield between crops, with almonds, the county's top crop, as the reference. Year accounts for long-term gains in technology and management. To account for year-to-year water conditions, the model includes ETo (crop water demand), water class (natural water supply), and their interaction, since the effect of demand likely depends on supply. Normal years serve as the water-class reference, so wet- and dry-year effects are measured against typical conditions.
+
+
+## Results
+```{r}
+sjc_crops_model<- lm(log(yield) ~ night_count + crops + year + annual_eto * water_class, data = crop_climate)
+
+summary(sjc_crops_model)
+```
+
+```{r}
+# Plot with all crops in one 
+ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", alpha = 0.15) +
+  scale_colour_manual(values = crop_colours, aesthetics = c("colour", "fill")) +
+  scale_y_log10() +
+  labs(x = "Nights below cold threshold", y = "Yield (log scale)",
+       colour = "Crop", fill = "Crop") +
+  theme_bw()
+```
+
+```{r}
+ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", alpha = 0.15) +
+  scale_colour_manual(values = crop_colours, aesthetics = c("colour", "fill")) +
+  facet_wrap(~ crops, scales = "free") +
+  labs(x = "Nights below cold threshold", y = "Yield") +
+  theme_bw() +
+  theme(legend.position = "none")
+```
+
+# Conclusion & Next Steps 
+## Conclusion
+
+Based on the completion of my analysis 
+
+# Limitations
+
+
+# Refrences
+

@@ -1,0 +1,68 @@
+# Including crops most vunlerable crop phases 
+
+
+```{r}
+vulnerable_thresholds <- tibble(
+  crop        = c("Almonds", "Walnuts", "Tomatoes", "Blueberries"),
+  threshold_f = c(28, 30, 32, 28),
+  start_month = c(2, 3, 2, 1),
+  end_month   = c(4, 4, 4, 3)
+)
+```
+
+```{r}
+vul_nights <- NULL
+for (i in seq_len(nrow(vulnerable_thresholds))) {
+  crop_name <- vulnerable_thresholds$crop[i]
+
+  df <- daily_night_temps |>
+    filter(between(month(date),
+                   vulnerable_thresholds$start_month[i],
+                   vulnerable_thresholds$end_month[i])) |>
+    group_by(year = year(date)) |>
+    summarise(night_count = sum(tmin <= vulnerable_thresholds$threshold_f[i], na.rm = TRUE)) |>
+    mutate(crop = crop_name)
+
+  vul_nights <- rbind(vul_nights, df)
+}
+```
+
+```{r}
+vul_climate <-
+  inner_join(crop_yields, vul_nights, by = join_by(year, crops == crop)) |>
+  inner_join(eto_in,          by = "year") |>
+  inner_join(water_year_type, by = "year")
+```
+```{r}
+crop_model_2 <- function(data, crop_name) {
+  crop_data <- filter(data, crops == crop_name)
+  lm(log(yield) ~ night_count + annual_eto + year + water_class, data = crop_data)
+}
+```
+
+```{r}
+v_almond_model <- crop_model_2(crop_climate, 'Almonds')
+v_blue_model <- crop_model_2(crop_climate, 'Blueberries')
+v_tomatoe_model <- crop_model_2(crop_climate, 'Tomatoes')
+v_walnuts_model <- crop_model_2(crop_climate, 'Walnuts')
+```
+
+```{r}
+ggplot(vul_climate, aes(x = night_count, y = yield)) +
+  geom_point(colour = "cornflowerblue") +
+  geom_smooth(method = "lm", se = TRUE, colour = "black", linewidth = 0.8) +
+  facet_wrap(~ crops, scales = "free")+
+  labs(x = "night count only in most vunlerable months", y = "Crop Yield")
+```
+# Fancy Beta equations: 
+# Linear Regression Model
+refrence for water class: set to normal 
+
+(yield) ~ night_count + annual_eto + year + water_class, data = crop_data
+ 
+$$
+\begin{aligned}
+\log(\text{Crop Yield}_t) &= \beta_0 + \beta_1\,\text{NightCount}_t + \beta_2\,\text{Year}_t + \beta_3\,\text{ETo}_t + \beta_4\,\text{Wet}_t + \beta_5\,\text{Dry}_t + \varepsilon_t \\
+\varepsilon_t &\sim \mathcal{N}(0,\ \sigma^2)
+\end{aligned}
+$$

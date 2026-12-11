@@ -1,0 +1,281 @@
+---
+title: "Sneaky Nights: Why a Null Result Doesn't Mean No Impact"
+subtitle: "Night Temperatures and San Joaquin County's Crops"
+author: "Karla V. Ramos"
+date: 2026-12-11
+format: html
+execute:
+  warning: false
+  message: false
+
+---
+
+# Libraries
+```{r}
+# Load packages 
+library(tidyverse)
+library(janitor) # "expedite the initial data exploration and cleaning"
+library(dplyr) 
+library(lubridate)
+library(ggplot2)
+library(plotly)
+theme_set(theme_bw())
+set.seed(222)
+```
+
+# Upload Data 
+```{r}
+# Daily temperature for 1898 - 2026:
+sjc_daily_temp <- read_csv('data/Stockton_dailytemp.csv') |> 
+  clean_names()
+
+# Daily Evapotranspiration data 
+daily_eto_variance <- read_csv('data/daily_eto_variance_report.csv') |> 
+  clean_names()
+
+# San Joaquin Valley Water Year Hydrologic Classification 1901-2024:
+water_year_type <- read_csv('data/cdec-water-year-type-jun-2025.csv') |> 
+  clean_names()
+
+# Crop Minimum Temperature threshold
+crop_thresholds <- read_csv('data/crop_cold_thresholds_clean.csv') |> 
+  filter(crop != "Cherries")
+
+
+# Historical Crop Yields
+all_crop_yields <- read_csv('data/cleaned_county_ag_all_crops_web.csv') |> 
+  clean_names()
+
+```
+
+# Data Cleaning 
+
+### Night temperatures
+```{r}
+# Drop columns that are not needed for analysis and set date time
+daily_night_temps <- select(sjc_daily_temp, name, date,tmin) |> 
+  mutate(year = year(date)) |> 
+  filter(year(date) >= 1995)
+```
+
+The analysis begins in 1995, when continuous evapotranspiration records from CIMIS station #70 (Manteca) start, and runs through 2025. This timeframe fits all other data sets. 
+
+### Evapotranspirtation
+
+```{r}
+eto_in <- select(daily_eto_variance, date, target_year_e_to_in) |> 
+      drop_na(target_year_e_to_in) |> 
+      mutate(date = mdy(date)) |> 
+      group_by(year = year(date)) |> 
+      summarize(annual_eto = sum(target_year_e_to_in, na.rm = TRUE))    
+```
+
+### Water Year Class 
+
+```{r}
+water_year_type <- water_year_type |>
+  filter(area == "San Joaquin Valley") |>
+  mutate(water_class = case_when(
+    wyt == "W"            ~ "wet",
+    wyt %in% c("AN", "BN") ~ "normal",
+    wyt %in% c("C", "D")   ~ "dry"
+  ),
+  water_class = factor(water_class, levels = c("normal", "wet", "dry"))) |>
+  select(-wyt, -area) |>
+  rename(year = wy)
+```
+
+San Joaquin Valley Water Year Hydrologic Classification:
+    Year Type:      Water Year Index:
+    Wet             Equal to or greater than 3.8
+    Above Normal    Greater than 3.1, and less than 3.8
+    Below Normal    Greater than 2.5, and equal to or less than 3.1
+    Dry             Greater than 2.1, and equal to or less than 2.5
+    Critical        Equal to or less than 2.1
+
+### Annual Crop Yields
+```{r}
+crop_yields <- all_crop_yields |>
+  filter(county == "San Joaquin") |>
+  filter(crop %in% c("Almonds, All", "Walnuts") |
+         (crop == "Berries, All" & subcommodity == "Blueberries") |
+         (crop == "Tomatoes, All" & subcommodity == "Fresh"))  |>
+  mutate(crops = case_when(
+    crop == "Almonds, All"               ~ "Almonds",
+    crop == "Tomatoes, All"              ~ "Tomatoes",
+    crop == "Berries, All" ~ "Blueberries",
+    .default = crop   # keeps "Walnuts" instead of NA
+  )) |>
+  select(crops, year, yield,county) |> 
+  filter(year >= 1995)
+
+```
+
+```{r}
+# Custom color pallete for each crop 
+crop_colours <- c(Almonds     = "#b59e85",
+                  Blueberries = "#464196",
+                  Tomatoes    = "#ff6347",
+                  Walnuts     = "#46290a")
+```
+```{r}
+# Visualize raw data of crop yield per year
+ggplot(crop_yields, aes(x = year, y = yield, colour = crops)) +
+  geom_line() +
+  scale_colour_manual(values = crop_colours) +
+  facet_wrap(~ crops, scales = "free")
+```
+
+Limitation: Cherries temperature threshold is very deppendent on many factors: Will have a section on why it was dropped and what is going on with cherries. Why research and analysis is important. 
+
+# Calculate the nights per year that daily Tmin passes each crop's threshold.
+
+Calculate the amount of nights per year that pass the aproximate minimum temperature threshold, where damange to crop yield is expected to begin. 
+
+```{r}
+
+# Loop to count the amount of times crop threshold was passed each year 
+all_nights <- NULL
+
+for (i in seq_len(nrow(crop_thresholds))) {
+  crop_name <- crop_thresholds$crop[i]
+
+  df <- daily_night_temps |>
+    group_by(year = year(date)) |>
+    summarise(night_count = sum(tmin <= crop_thresholds$threshold_f[i], na.rm = TRUE)) |>
+    mutate(crop = crop_name)
+
+  all_nights <- rbind(all_nights, df)
+}
+
+```
+
+```{r}
+# Compile all of the cleaning and data together 
+crop_climate <-
+  inner_join(crop_yields, all_nights, by = join_by(year, crops == crop)) |>
+  inner_join(eto_in,          by = "year") |>
+  inner_join(water_year_type, by = "year")
+```
+
+
+# Linear Regression Model
+refrence for water class: set to normal 
+
+yield ~ night_count + annual_eto + year + water_class, data = crop_data
+ 
+```{r}
+source("R/crop_model.R") # new source
+```
+
+```{r}
+# crop_model<- function(data, crop_name) {
+#   crop_data <- filter(data, crops == crop_name)
+#   lm(log(yield) ~ night_count + annual_eto + year + water_class, data = crop_data)
+# }
+```
+
+
+```{r}
+almond_model <- crop_model(crop_climate, 'Almonds')
+blue_model <- crop_model(crop_climate, 'Blueberries')
+tomatoe_model <- crop_model(crop_climate, 'Tomatoes')
+walnuts_model <- crop_model(crop_climate, 'Walnuts')
+```
+
+```{r}
+summary(almond_model)
+summary(blue_model)
+summary(tomatoe_model)
+summary(walnuts_model)
+```
+
+
+```{r}
+ggplot(crop_climate, aes(x = night_count, y = yield)) +
+  geom_point(colour = "cornflowerblue") +
+  geom_smooth(method = "lm", se = TRUE, colour = "black", linewidth = 0.8) +
+  facet_wrap(~ crops, scales = "free")+
+  labs(x = "Count of Nights below crop's cold threshold", y = "Crop Yield")
+```
+
+# Pooled crops with interaction
+refrence for crops: Almonds because it is the top grossing crop 
+refrence for water class: set to normal 
+
+```{r}
+pooled_model<- lm(log(yield) ~ night_count + crops + year + annual_eto * water_class, data = crop_climate)
+
+summary(pooled_model)
+```
+
+```{r}
+library(knitr)
+
+kable(summary(pooled_model)$coefficients, digits = 4,
+      caption = "Regression coefficients (log yield)")
+```
+
+Table: Regression coefficients (log yield)
+
+|                          | Estimate| Std. Error| t value| Pr(>&#124;t&#124;)|
+|:-------------------------|--------:|----------:|-------:|------------------:|
+|(Intercept)               | -44.1519|     6.1156| -7.2196|             0.0000|
+|night_count               |   0.0007|     0.0028|  0.2634|             0.7928|
+|cropsBlueberries          |   1.4140|     0.0724| 19.5272|             0.0000|
+|cropsTomatoes             |   2.7290|     0.0604| 45.1923|             0.0000|
+|cropsWalnuts              |   0.6889|     0.0782|  8.8135|             0.0000|
+|year                      |   0.0222|     0.0031|  7.0949|             0.0000|
+|annual_eto                |  -0.0104|     0.0216| -0.4801|             0.6323|
+|water_classwet            |  -1.9404|     1.3121| -1.4788|             0.1425|
+|water_classdry            |   0.2264|     1.4755|  0.1534|             0.8784|
+|annual_eto:water_classwet |   0.0366|     0.0255|  1.4366|             0.1541|
+|annual_eto:water_classdry |  -0.0036|     0.0278| -0.1276|             0.8987|
+
+```{r}
+crop_colours <- c(Almonds     = "#b59e85",
+                  Blueberries = "#464196",
+                  Tomatoes    = "#ff6347",
+                  Walnuts     = "#46290a")
+
+ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", alpha = 0.15) +
+  scale_colour_manual(values = crop_colours, aesthetics = c("colour", "fill")) +
+  facet_wrap(~ crops, scales = "free") +
+  labs(x = "Nights below cold threshold", y = "Yield") +
+  theme_bw() +
+  theme(legend.position = "none")
+```
+
+```{r}
+ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", alpha = 0.15) +
+  scale_colour_manual(values = crop_colours, aesthetics = c("colour", "fill")) +
+  scale_y_log10() +
+  labs(x = "Nights below cold threshold", y = "Yield (log scale)",
+       colour = "Crop", fill = "Crop") +
+  theme_bw()
+```
+
+# Anova for on both models? 
+
+
+```{r}
+pooled2_model<- lm(yield ~ night_count * crops + year + annual_eto + water_class, data = crop_climate)
+
+summary(pooled2_model)
+```
+
+
+```{r}
+ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", alpha = 0.15) +
+  scale_colour_manual(values = crop_colours, aesthetics = c("colour", "fill")) +
+  facet_wrap(~ crops, scales = "free") +
+  labs(x = "Nights below cold threshold", y = "Yield") +
+  theme_bw() +
+  theme(legend.position = "none")
+```
