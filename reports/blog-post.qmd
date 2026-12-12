@@ -1,5 +1,5 @@
 ---
-title: "Are the County's Top Crops Vulnerable to Cold Nights?"
+title: "Are San Joaquin County's Top Crops Vulnerable to Cold Nights?"
 subtitle: "A Regression Analysis of Night Temperatures and Yield, 1995–2025"
 author: "Karla V. Ramos"
 date: 2026-12-11
@@ -18,7 +18,7 @@ My interest in this topic is deeply connected to the people of San Joaquin Count
 
 My family's connection to agriculture and farming goes back hundreds of years in Mexico and Guatemala, and my grandfather carried it to the United States through the Bracero Program. This industry opened doors for those who paved the way for me to be where I am today.
 
-The purpose of this analysis is to explore how often nighttime temperatures have dropped below approximate crop damage thresholds, and whether those cold nights are associated with changes in crop yield. I focus on the crops with the biggest impact on San Joaquin County's local economy, which are also a source of employment for many people.
+The purpose of this analysis is to explore how often nighttime temperatures have dropped below approximate crop damage thresholds, and whether those cold nights are associated with changes in crop yield. I focus on the crops with some of the biggest impact on San Joaquin County's local economy, which are also a source of employment for many people.
 
 # Analysis DAG 
 
@@ -45,13 +45,13 @@ flowchart LR
 # Data & Cleaning
 ### Libraries Utilized 
 ```{r}
+#| output: False
+
 # Load packages 
 library(tidyverse)
-library(janitor) # expedite the initial data exploration and cleaning
+library(janitor) 
 library(dplyr) 
-library(lubridate)
 library(ggplot2)
-library(plotly)
 library(knitr)
 library(here)
 
@@ -62,7 +62,7 @@ set.seed(222)
 # About the data
 
 - Crop Yields:
-    The crop yield data was downloaded from Core on Agriculture, Logistics, and Globalization (CalAg), a UC Davis Department of Agricultural and Resource Economics and UC ANR extension research lab. They have compiled County Agricultural Commissioner Reports from 1928–2025. 
+    The `crop_yields` data was downloaded from Core on Agriculture, Logistics, and Globalization (CalAg), a UC Davis Department of Agricultural and Resource Economics and UC ANR extension research lab. They have compiled County Agricultural Commissioner Reports from 1928–2025. 
 
 ```{r}
 crop_yields <- read_csv(here('data/cleaned_county_ag_all_crops_web.csv')) |> 
@@ -96,7 +96,7 @@ ggplot(crop_yields, aes(x = year, y = yield, colour = crops)) +
 ```
 
 - Temperature thresholds
-  I gathered the temperature at which damage begins for each crop from published sources and compiled these thresholds into a CSV file. Look more into each source in the source_url column. 
+  I gathered the values for `crop_thresholds` data temperature at which damage begins for each crop from published sources and compiled these thresholds into a CSV file. Look more into each source in the `source_url` column. 
 ```{r}
 # Crop Minimum Temperature threshold
 crop_thresholds <- read_csv(here('data/crop_cold_thresholds_clean.csv')) |> 
@@ -130,9 +130,10 @@ daily_night_temps |>
 ```
 
 - Night Counts: 
-  The Daily temperature data is passed through a loop that counts for each crop, how many nights per year were at or below that crop's cold threshold, then stacks the results into one table.
+  The night_temp data is created by passing the daily temperature data through a `for` loop that counts for each crop, how many nights per year were at or below that crop's cold threshold, then stacks the results into one table.
 
 ```{r}
+#| output: False
 night_temp <- NULL
 
 for (i in seq_len(nrow(crop_thresholds))) {
@@ -150,7 +151,7 @@ for (i in seq_len(nrow(crop_thresholds))) {
 - Evapotranspiration (inches per day): 
     Daily evapotranspiration data was sourced from The California Irrigation Management Information System (CIMIS), specificically weather monitor #70 Manteca because it is active and has the most data available Data from 1987. 
 
-    The code beow shows how I turns daily ETo into a yearly total, by grouping by year and taking the sum. 
+    The code beow shows how I turns daily ETo into annual_eto`, by grouping by year and taking the sum. 
 
 ```{r}
 # Evapotranspiration data 
@@ -175,7 +176,7 @@ annual_eto <- read_csv(here('data/daily_eto_variance_report.csv')) |>
     Dry             Greater than 2.1, and equal to or less than 2.5
     Critical        Equal to or less than 2.1
 
-* For my analysis, I regrouped for Wet, Normal[Above Normal & Below Normal], and Dry[Dry & Critical]. 
+* For my analysis, I regrouped for Wet, Normal[Above Normal & Below Normal], and Dry[Dry & Critical] for `water_year_class` dataset.
 
 ```{r}
 # San Joaquin Valley Water Year Hydrologic Classification:
@@ -205,7 +206,6 @@ crop_climate <-
 # Analysis
 ## Analysis plan 
 
-
 This analysis asks how often, over the past 30 years (1995–2025), the county's highest-value crops have experienced nighttime temperatures at or below a threshold that could affect their yield, and whether those cold nights are associated with lower yields.
 
 The crops were chosen from the top 10 agricultural commodities stated in the 2025 San Joaquin County Crop Report, highlighted for their top production value. These crops best fit the scope of this analysis, my interests, and thresholds information was clear. 
@@ -218,7 +218,6 @@ The crops were chosen from the top 10 agricultural commodities stated in the 202
 I will fit a multiple linear regression on log yield with cold-night count as the predictor of interest. Log yield is included to normalize output for better comparison.
 
 Crop is included to account for differences in average yield between crops, with almonds, the county's top crop, as the reference. Year accounts for long-term gains in technology and management. To account for year-to-year water conditions, the model includes ETo (crop water demand), water class (natural water supply), and their interaction, since the effect of demand likely depends on supply. Normal years serve as the water-class reference, so wet- and dry-year effects are measured against typical conditions.
-
 
 
 $$
@@ -237,14 +236,15 @@ H_0 &: \beta_1 = 0 \\
 H_1 &: \beta_1 \neq 0
 \end{aligned}
 $$
+
 Here, NightCount is the number of cold nights (`night_count`); Blueberries, Tomatoes, and Walnuts are crop indicators with almonds as the reference; ETo is annual evapotranspiration (`annual_eto`); and Wet and Dry are water-year indicators with normal years as the reference.
 
 The null hypothesis states that cold nights have no association with yield; the alternative states that they do.
 
 ## Results
 ```{r}
+#| output: False
 sjc_crops_model<- lm(log(yield) ~ night_count + crops + annual_eto * water_class, data = crop_climate)
-
 summary(sjc_crops_model)
 ```
 
@@ -298,11 +298,11 @@ ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
 ## Conclusion
 Based on the completion of my analysis, this data does not provide strong evidence that night time temperature is associalted with lower crop yields in the San Joaquin County. We fail to reject the null hypothesis. There is no evidence that the number of cold nights is associated with yield for almonds, walnuts, tomatoes, or blueberries.
 
-This does not mean that warmer nights is not shortening yields or that colder nights are harmless to these crops.
+This does not mean that warmer night do not cause lower yields or that colder nights are harmless to these crops.
 
-## Limitations and Future Work
+## Limitations & Next Steps
 
-There are several reasons we may not have detected an effect, and each one suggests a next step:
+There are several reasons we may not have detected an effect. Below I have suggested limitations to my analysis and potential improvments for a more useful analysis:
 
 - **Agricultural Improvements/Methods:** Growers use wind machines, irrigation, and other practices to protect crops on cold nights, which may offset losses.
 - **A single weather station:** Temperatures from one station may not reflect conditions across the county's orchards and fields. Future work could use temperatures from several stations.

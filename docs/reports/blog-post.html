@@ -9,7 +9,7 @@
 <meta name="author" content="Karla V. Ramos">
 <meta name="dcterms.date" content="2026-12-11">
 
-<title>Are the County’s Top Crops Vulnerable to Cold Nights?</title>
+<title>Are San Joaquin County’s Top Crops Vulnerable to Cold Nights?</title>
 <style>
 
 span.smallcaps{font-variant: small-caps;}
@@ -5453,7 +5453,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Are the County’s Top Crops Vulnerable to Cold Nights?</h1>
+<h1 class="title">Are San Joaquin County’s Top Crops Vulnerable to Cold Nights?</h1>
 <p class="subtitle lead">A Regression Analysis of Night Temperatures and Yield, 1995–2025</p>
 </div>
 
@@ -5487,7 +5487,7 @@ window.Quarto = {
 <h1>Question &amp; Context</h1>
 <p>My interest in this topic is deeply connected to the people of San Joaquin County. Agriculture here is a food source for many people, an economic foundation for local communities, and part of a long history of immigrant and undocumented workers. As climate change makes these crops more vulnerable, it will affect all of those people.</p>
 <p>My family’s connection to agriculture and farming goes back hundreds of years in Mexico and Guatemala, and my grandfather carried it to the United States through the Bracero Program. This industry opened doors for those who paved the way for me to be where I am today.</p>
-<p>The purpose of this analysis is to explore how often nighttime temperatures have dropped below approximate crop damage thresholds, and whether those cold nights are associated with changes in crop yield. I focus on the crops with the biggest impact on San Joaquin County’s local economy, which are also a source of employment for many people.</p>
+<p>The purpose of this analysis is to explore how often nighttime temperatures have dropped below approximate crop damage thresholds, and whether those cold nights are associated with changes in crop yield. I focus on the crops with some of the biggest impact on San Joaquin County’s local economy, which are also a source of employment for many people.</p>
 </section>
 <section id="analysis-dag" class="level1">
 <h1>Analysis DAG</h1>
@@ -5528,16 +5528,14 @@ window.Quarto = {
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Load packages </span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(janitor) <span class="co"># expedite the initial data exploration and cleaning</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(janitor) </span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr) </span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(lubridate)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(plotly)</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(knitr)</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_set</span>(<span class="fu">theme_bw</span>())</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">222</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(knitr)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">theme_set</span>(<span class="fu">theme_bw</span>())</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">222</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 </section>
@@ -5545,7 +5543,7 @@ window.Quarto = {
 <section id="about-the-data" class="level1">
 <h1>About the data</h1>
 <ul>
-<li>Crop Yields: The crop yield data was downloaded from Core on Agriculture, Logistics, and Globalization (CalAg), a UC Davis Department of Agricultural and Resource Economics and UC ANR extension research lab. They have compiled County Agricultural Commissioner Reports from 1928–2025.</li>
+<li>Crop Yields: The <code>crop_yields</code> data was downloaded from Core on Agriculture, Logistics, and Globalization (CalAg), a UC Davis Department of Agricultural and Resource Economics and UC ANR extension research lab. They have compiled County Agricultural Commissioner Reports from 1928–2025.</li>
 </ul>
 <div class="cell">
 <details class="code-fold">
@@ -5590,7 +5588,7 @@ window.Quarto = {
 </div>
 </div>
 <ul>
-<li>Temperature thresholds I gathered the temperature at which damage begins for each crop from published sources and compiled these thresholds into a CSV file. Look more into each source in the source_url column.</li>
+<li>Temperature thresholds I gathered the values for <code>crop_thresholds</code> data temperature at which damage begins for each crop from published sources and compiled these thresholds into a CSV file. Look more into each source in the <code>source_url</code> column.</li>
 </ul>
 <div class="cell">
 <details class="code-fold">
@@ -5638,7 +5636,7 @@ window.Quarto = {
 </div>
 </div>
 <ul>
-<li>Night Counts: The Daily temperature data is passed through a loop that counts for each crop, how many nights per year were at or below that crop’s cold threshold, then stacks the results into one table.</li>
+<li>Night Counts: The night_temp data is created by passing the daily temperature data through a <code>for</code> loop that counts for each crop, how many nights per year were at or below that crop’s cold threshold, then stacks the results into one table.</li>
 </ul>
 <div class="cell">
 <details class="code-fold">
@@ -5659,7 +5657,7 @@ window.Quarto = {
 </div>
 <ul>
 <li><p>Evapotranspiration (inches per day): Daily evapotranspiration data was sourced from The California Irrigation Management Information System (CIMIS), specificically weather monitor #70 Manteca because it is active and has the most data available Data from 1987.</p>
-<p>The code beow shows how I turns daily ETo into a yearly total, by grouping by year and taking the sum.</p></li>
+<p>The code beow shows how I turns daily ETo into annual_eto`, by grouping by year and taking the sum.</p></li>
 </ul>
 <div class="cell">
 <details class="code-fold">
@@ -5677,7 +5675,7 @@ window.Quarto = {
 <ul>
 <li><p>Water Year Class: Water Year Hydrologic Classification Indices data was sourced from the Department of Water Resources based on measured San Joaquin River runoff (in million acre-feet) of natural water production. It is then classified into categories listed below:</p>
 <p>San Joaquin Valley Water Year Hydrologic Classification: Year Type: Water Year Index: Wet Equal to or greater than 3.8 Above Normal Greater than 3.1, and less than 3.8 Below Normal Greater than 2.5, and equal to or less than 3.1 Dry Greater than 2.1, and equal to or less than 2.5 Critical Equal to or less than 2.1</p></li>
-<li><p>For my analysis, I regrouped for Wet, Normal[Above Normal &amp; Below Normal], and Dry[Dry &amp; Critical].</p></li>
+<li><p>For my analysis, I regrouped for Wet, Normal[Above Normal &amp; Below Normal], and Dry[Dry &amp; Critical] for <code>water_year_class</code> dataset.</p></li>
 </ul>
 <div class="cell">
 <details class="code-fold">
@@ -5738,7 +5736,9 @@ window.Quarto = {
 H_0 &amp;: \beta_1 = 0 \\
 H_1 &amp;: \beta_1 \neq 0
 \end{aligned}
-\]</span> The null hypothesis states that cold nights have no association with yield; the alternative states that they do.</p>
+\]</span></p>
+<p>Here, NightCount is the number of cold nights (<code>night_count</code>); Blueberries, Tomatoes, and Walnuts are crop indicators with almonds as the reference; ETo is annual evapotranspiration (<code>annual_eto</code>); and Wet and Dry are water-year indicators with normal years as the reference.</p>
+<p>The null hypothesis states that cold nights have no association with yield; the alternative states that they do.</p>
 </section>
 <section id="results" class="level2">
 <h2 class="anchored" data-anchor-id="results">Results</h2>
@@ -5746,39 +5746,8 @@ H_1 &amp;: \beta_1 \neq 0
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>sjc_crops_model<span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">log</span>(yield) <span class="sc">~</span> night_count <span class="sc">+</span> crops <span class="sc">+</span> annual_eto <span class="sc">*</span> water_class, <span class="at">data =</span> crop_climate)</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(sjc_crops_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(sjc_crops_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-stdout">
-<pre><code>
-Call:
-lm(formula = log(yield) ~ night_count + crops + annual_eto * 
-    water_class, data = crop_climate)
-
-Residuals:
-     Min       1Q   Median       3Q      Max 
--0.64420 -0.12087 -0.01449  0.11596  1.21854 
-
-Coefficients:
-                           Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept)               -1.445333   1.327328  -1.089    0.279    
-night_count               -0.001506   0.003411  -0.441    0.660    
-cropsBlueberries           1.494473   0.087839  17.014   &lt;2e-16 ***
-cropsTomatoes              2.721314   0.074158  36.696   &lt;2e-16 ***
-cropsWalnuts               0.647908   0.095740   6.767    1e-09 ***
-annual_eto                 0.027733   0.025660   1.081    0.282    
-water_classwet            -1.533459   1.610108  -0.952    0.343    
-water_classdry             0.100473   1.812208   0.055    0.956    
-annual_eto:water_classwet  0.028268   0.031299   0.903    0.369    
-annual_eto:water_classdry -0.002514   0.034189  -0.074    0.942    
----
-Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
-
-Residual standard error: 0.2815 on 97 degrees of freedom
-  (2 observations deleted due to missingness)
-Multiple R-squared:  0.9393,    Adjusted R-squared:  0.9337 
-F-statistic: 166.8 on 9 and 97 DF,  p-value: &lt; 2.2e-16</code></pre>
-</div>
 </div>
 <table class="caption-top table">
 <caption>Regression coefficients (log yield)</caption>
@@ -5880,15 +5849,15 @@ F-statistic: 166.8 on 9 and 97 DF,  p-value: &lt; 2.2e-16</code></pre>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot with all crops in one </span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(crop_climate, <span class="fu">aes</span>(night_count, yield, <span class="at">colour =</span> crops, <span class="at">fill =</span> crops)) <span class="sc">+</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">&quot;lm&quot;</span>, <span class="at">alpha =</span> <span class="fl">0.15</span>) <span class="sc">+</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> crop_colours, <span class="at">aesthetics =</span> <span class="fu">c</span>(<span class="st">&quot;colour&quot;</span>, <span class="st">&quot;fill&quot;</span>)) <span class="sc">+</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>() <span class="sc">+</span></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Nights below cold threshold&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Yield (log scale)&quot;</span>,</span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>       <span class="at">colour =</span> <span class="st">&quot;Crop&quot;</span>, <span class="at">fill =</span> <span class="st">&quot;Crop&quot;</span>) <span class="sc">+</span></span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot with all crops in one </span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(crop_climate, <span class="fu">aes</span>(night_count, yield, <span class="at">colour =</span> crops, <span class="at">fill =</span> crops)) <span class="sc">+</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">&quot;lm&quot;</span>, <span class="at">alpha =</span> <span class="fl">0.15</span>) <span class="sc">+</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> crop_colours, <span class="at">aesthetics =</span> <span class="fu">c</span>(<span class="st">&quot;colour&quot;</span>, <span class="st">&quot;fill&quot;</span>)) <span class="sc">+</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>() <span class="sc">+</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Nights below cold threshold&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Yield (log scale)&quot;</span>,</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>       <span class="at">colour =</span> <span class="st">&quot;Crop&quot;</span>, <span class="at">fill =</span> <span class="st">&quot;Crop&quot;</span>) <span class="sc">+</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div>
@@ -5901,14 +5870,14 @@ F-statistic: 166.8 on 9 and 97 DF,  p-value: &lt; 2.2e-16</code></pre>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(crop_climate, <span class="fu">aes</span>(night_count, yield, <span class="at">colour =</span> crops, <span class="at">fill =</span> crops)) <span class="sc">+</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">&quot;lm&quot;</span>, <span class="at">alpha =</span> <span class="fl">0.15</span>) <span class="sc">+</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> crop_colours, <span class="at">aesthetics =</span> <span class="fu">c</span>(<span class="st">&quot;colour&quot;</span>, <span class="st">&quot;fill&quot;</span>)) <span class="sc">+</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> crops, <span class="at">scales =</span> <span class="st">&quot;free&quot;</span>) <span class="sc">+</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Nights below cold threshold&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Yield&quot;</span>) <span class="sc">+</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;none&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(crop_climate, <span class="fu">aes</span>(night_count, yield, <span class="at">colour =</span> crops, <span class="at">fill =</span> crops)) <span class="sc">+</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">&quot;lm&quot;</span>, <span class="at">alpha =</span> <span class="fl">0.15</span>) <span class="sc">+</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> crop_colours, <span class="at">aesthetics =</span> <span class="fu">c</span>(<span class="st">&quot;colour&quot;</span>, <span class="st">&quot;fill&quot;</span>)) <span class="sc">+</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> crops, <span class="at">scales =</span> <span class="st">&quot;free&quot;</span>) <span class="sc">+</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Nights below cold threshold&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Yield&quot;</span>) <span class="sc">+</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;none&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div>
