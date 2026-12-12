@@ -8,6 +8,7 @@ execute:
   warning: false
   message: false
 ---
+
 # Question & Context
 
 My interest in this topic is deeply connected to the people of San Joaquin County. Agriculture here is a food source for many people, an economic foundation for local communities, and part of a long history of immigrant and undocumented workers. As climate change makes these crops more vulnerable, it will affect all of those people.
@@ -15,6 +16,28 @@ My interest in this topic is deeply connected to the people of San Joaquin Count
 My family's connection to agriculture and farming goes back hundreds of years in Mexico and Guatemala, and my grandfather carried it to the United States through the Bracero Program. This industry opened doors for those who paved the way for me to be where I am today.
 
 The purpose of this analysis is to explore how often nighttime temperatures have dropped below approximate crop damage thresholds, and whether those cold nights are associated with changes in crop yield. I focus on the crops with the biggest impact on San Joaquin County's local economy, which are also a source of employment for many people.
+
+# Analysis DAG 
+
+```{mermaid}
+%%| fig-cap: "Assumed causal structure: log(yield) ~ night_count + crops + annual_eto * water_class"
+flowchart LR
+  C[Crop] --> N[Night temp]
+  W[Water class] --> N
+  N --> L[Crop yield]
+  C --> L
+  W --> E[ETo]
+  W --> L
+  E --> L
+
+  classDef exposure fill:#cfe2f3,stroke:#1f4e79,color:#000
+  classDef outcome  fill:#d9ead3,stroke:#274e13,color:#000
+  classDef control  fill:#eeeeee,stroke:#666666,color:#000
+
+  class N exposure
+  class L outcome
+  class C,W,E control
+```
 
 # Data & Cleaning
 ### Libraries Utilized 
@@ -27,6 +50,7 @@ library(lubridate)
 library(ggplot2)
 library(plotly)
 library(knitr)
+
 theme_set(theme_bw())
 set.seed(222)
 ```
@@ -180,13 +204,42 @@ I will fit a multiple linear regression on log yield with cold-night count as th
 
 Crop is included to account for differences in average yield between crops, with almonds, the county's top crop, as the reference. Year accounts for long-term gains in technology and management. To account for year-to-year water conditions, the model includes ETo (crop water demand), water class (natural water supply), and their interaction, since the effect of demand likely depends on supply. Normal years serve as the water-class reference, so wet- and dry-year effects are measured against typical conditions.
 
-
+$$
+\begin{aligned}
+\log(\text{yield}) = \; & \beta_0 + \beta_1\,\text{night_count} \\
+& + \beta_2\,\text{crops}_{\text{Blueberries}} + \beta_3\,\text{crops}_{\text{Tomatoes}} + \beta_4\,\text{crops}_{\text{Walnuts}} \\
+& + \beta_5\,\text{annual_eto} + \beta_6\,\text{water_class}_{\text{wet}} + \beta_7\,\text{water_class}_{\text{dry}} \\
+& + \beta_8\,(\text{annual_eto} \times \text{water_class}_{\text{wet}}) + \beta_9\,(\text{annual_eto} \times \text \\{water_class}_{\text{dry}}) + \varepsilon
+& \varepsilon \sim \mathcal{N}(0,\, \sigma)
+\end{aligned}
+$$
 ## Results
 ```{r}
-sjc_crops_model<- lm(log(yield) ~ night_count + crops + year + annual_eto * water_class, data = crop_climate)
+sjc_crops_model<- lm(log(yield) ~ night_count + crops + annual_eto * water_class, data = crop_climate)
 
 summary(sjc_crops_model)
 ```
+
+Table: Regression coefficients (log yield)
+
+|                          | Estimate| Std. Error| t value| Pr(>&#124;t&#124;)|
+|:-------------------------|--------:|----------:|-------:|------------------:|
+|(Intercept)               |  -1.4453|     1.3273| -1.0889|             0.2789|
+|night_count               |  -0.0015|     0.0034| -0.4415|             0.6598|
+|cropsBlueberries          |   1.4945|     0.0878| 17.0137|             0.0000|
+|cropsTomatoes             |   2.7213|     0.0742| 36.6962|             0.0000|
+|cropsWalnuts              |   0.6479|     0.0957|  6.7674|             0.0000|
+|annual_eto                |   0.0277|     0.0257|  1.0808|             0.2825|
+|water_classwet            |  -1.5335|     1.6101| -0.9524|             0.3433|
+|water_classdry            |   0.1005|     1.8122|  0.0554|             0.9559|
+|annual_eto:water_classwet |   0.0283|     0.0313|  0.9032|             0.3687|
+|annual_eto:water_classdry |  -0.0025|     0.0342| -0.0735|             0.9415|
+
+The response is in the log crop yield, to represent coefficients as % change to better explain the output and comparison. 
+
+- Night count in this model indicates a o.15% decrease in yield for each additional night_count. It is not significant. 
+- Crop terms all have a p-value greater less than 0.05. This is labeled as significant in the summary of the model, but these coeficients explain how they are diffrent from eachother and not related to our question of interest. Saying that crops have higher yields than almonds doesn't say anything on who is doing better with shifts in night temperatures. 
+- The remaining variabled were not siginificant. My variable for water_class:wet, water_class:dry and the intercept(beta_0) grabbed my attention because at a glance and without context it could be interpreted incorrectly. It would never occur to have negative crop yield or annual ETo is being 0 as it is an average of the entire year. 
 
 ```{r}
 # Plot with all crops in one 
@@ -211,13 +264,31 @@ ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
   theme(legend.position = "none")
 ```
 
+
+
+# Limitations & Next steps
+- Each crops has diffrent yields and having a way to normalize units to compare each crop "apples to apples". 
+- Within the scop of this analysis I was unable to account for year changes associated with other things that impact crop yield like pests, technology, fertilization ect. 
+- Each crops has diffrent yields and having a way to normalize units to compare each crop "apples to apples"
+- Adding Year as a categorical factor could be a way to account for yearly changes not included in the data. 
+- Use more variety of crops and account for how their vunlerability shifts with their plant cycle. Cherries have recently been a huge topic of conversation a diseaster was declared due to massive damage found and the san joaquin county being the top producers of cherries. 
+- Finding a better solution to accounting for ETo and trying to find a way to develop a model that uses daily data instead of annually to account for drastic changes due to specific events or seasons that are hidden with annual averages. 
+
 # Conclusion & Next Steps 
+
 ## Conclusion
+Based on the completion of my analysis, this data does not provide strong evidence that night time temperature is associalted with lower crop yields in the San Joaquin County. This does not mean that warmer nights is not shortening yields or that night temperatures is not an important to consider for crop yields.
 
-Based on the completion of my analysis 
 
-# Limitations
 
+
+# Next steps
+- Each crops has diffrent yields and having a way to normalize units to compare each crop "apples to apples"
+- Adding Year as a categorical factor could be a way to account for yearly changes not included in the data. 
+- Use more variety of crops and account for how their vunlerability shifts with their plant cycle. Cherries have recently been a huge topic of conversation a diseaster was declared due to massive damage found and the san joaquin county being the top producers of cherries. 
+- Finding a better solution to accounting for ETo and trying to find a way to develop a model that uses daily data instead of annually to account for drastic changes due to specific events or seasons that are hidden with annual averages. 
+- Analysis in somewhere that is not california that has more weather extremes or expereinces in those thresholds. 
+- More data, when finding each data set they all were for diffrent ranges of time. With further resources and research there could potentially be a way to source more or better data. 
 
 # Refrences
 

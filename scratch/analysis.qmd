@@ -204,7 +204,7 @@ refrence for crops: Almonds because it is the top grossing crop
 refrence for water class: set to normal 
 
 ```{r}
-pooled_model<- lm(log(yield) ~ night_count + crops + year + annual_eto * water_class, data = crop_climate)
+pooled_model<- lm(log(yield) ~ night_count + crops + annual_eto * water_class, data = crop_climate)
 
 summary(pooled_model)
 ```
