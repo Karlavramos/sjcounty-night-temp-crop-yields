@@ -343,3 +343,9 @@ Tomato problems. (2025, December 7). UC Agriculture and Natural Resources. https
 Veronica. (2012, September 14). Pruning blueberries (frost protection section) [Cultural practices guide]. https://ucanr.edu/sites/default/files/2012-09/153061.pdf
 
 Woodyard, C. (2026, May 15). Cherry crop damage worse than feared: San Joaquin County declares 2nd disaster. Stocktonia. Stocktonia News. https://stocktonia.org/news/business/2026/05/15/cherry-crop-damage-disaster-declaration-san-joaquin-county/
+
+## Acknowledgements
+
+This code is based on exercises for EDS-222: Statistics for Environmental Data Science. Thank you to our course professor and our TA, for their guidance and feedback throughout this project.
+
+Thank you to the scientists and data teams who collect, maintain, and share the crop, weather, and water data behind this analysis, and to the agricultural researchers whose work helps growers protect their crops and feeds people far beyond San Joaquin County. Thank you also to the farmworkers and growers who are in the fields through cold nights, heat, and long harvests, doing the work that makes these yields possible, and to the advocates who have spent decades fighting for farmworkers' safety, fair pay, and dignity. This analysis would not be possible without their work.
