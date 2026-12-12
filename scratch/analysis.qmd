@@ -124,6 +124,8 @@ ggplot(crop_yields, aes(x = year, y = yield, colour = crops)) +
   geom_line() +
   scale_colour_manual(values = crop_colours) +
   facet_wrap(~ crops, scales = "free")
+
+#| fig-cap: "Annual yield trends for four crops, 2000–2023. Each panel uses its own y-axis scale."
 ```
 
 Limitation: Cherries temperature threshold is very deppendent on many factors: Will have a section on why it was dropped and what is going on with cherries. Why research and analysis is important. 

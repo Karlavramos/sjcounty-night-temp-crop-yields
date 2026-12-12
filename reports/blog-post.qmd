@@ -93,6 +93,8 @@ ggplot(crop_yields, aes(x = year, y = yield, colour = crops)) +
   geom_line() +
   scale_colour_manual(values = crop_colours) +
   facet_wrap(~ crops, scales = "free")
+
+#| fig-cap: "Annual yield trends for four crops, 2000–2023. Each crop panel uses its own y-axis scale."
 ```
 
 - Temperature thresholds
@@ -127,6 +129,8 @@ daily_night_temps |>
   labs(title = "Daily minimum temperature vs. crop cold thresholds",
        x = NULL, y = "Daily minimum temperature (°F)") +
   theme_minimal()
+
+#| fig-cap: "Daily minimum temperatures, 1995–2025. Dashed lines mark each crop's frost threshold, the temperature below which the crop risks damage."
 ```
 
 - Night Counts: 
@@ -248,7 +252,7 @@ sjc_crops_model<- lm(log(yield) ~ night_count + crops + annual_eto * water_class
 summary(sjc_crops_model)
 ```
 
-Table: Regression coefficients (log yield)
+Table 1: Regression coefficients log(yield) ~ night_count + crops + annual_eto * water_class
 
 |                          | Estimate| Std. Error| t value| Pr(>&#124;t&#124;)|
 |:-------------------------|--------:|----------:|-------:|------------------:|
@@ -279,6 +283,8 @@ ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
   labs(x = "Nights below cold threshold", y = "Yield (log scale)",
        colour = "Crop", fill = "Crop") +
   theme_bw()
+
+#| fig-cap: "Yield versus nights below each crop's cold threshold (log scale). Tomato and blueberry yields decline slightly with more cold nights, while almond yields rise, possibly because almonds need winter chill."
 ```
 
 ```{r}
@@ -290,6 +296,7 @@ ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
   labs(x = "Nights below cold threshold", y = "Yield") +
   theme_bw() +
   theme(legend.position = "none")
+#| fig-cap: "Yield versus nights, Y-axes differ by crop ; shaded bands are 95% CIs."
 ```
 
 
