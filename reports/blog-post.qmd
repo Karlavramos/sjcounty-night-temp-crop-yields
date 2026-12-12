@@ -1,9 +1,12 @@
 ---
-title: ""
-subtitle: "Night Temperatures and San Joaquin County's Crops"
+title: "Are the County's Top Crops Vulnerable to Cold Nights?"
+subtitle: "A Regression Analysis of Night Temperatures and Yield, 1995–2025"
 author: "Karla V. Ramos"
 date: 2026-12-11
-format: html
+format:
+  html:
+    code-fold: true
+    embed-resources: true
 execute:
   warning: false
   message: false
@@ -50,6 +53,7 @@ library(lubridate)
 library(ggplot2)
 library(plotly)
 library(knitr)
+library(here)
 
 theme_set(theme_bw())
 set.seed(222)
@@ -61,7 +65,7 @@ set.seed(222)
     The crop yield data was downloaded from Core on Agriculture, Logistics, and Globalization (CalAg), a UC Davis Department of Agricultural and Resource Economics and UC ANR extension research lab. They have compiled County Agricultural Commissioner Reports from 1928–2025. 
 
 ```{r}
-crop_yields <- read_csv('data/cleaned_county_ag_all_crops_web.csv') |> 
+crop_yields <- read_csv(here('data/cleaned_county_ag_all_crops_web.csv')) |> 
 clean_names() |> 
   filter(county == "San Joaquin") |>
   filter(crop %in% c("Almonds, All", "Walnuts") |
@@ -91,10 +95,11 @@ ggplot(crop_yields, aes(x = year, y = yield, colour = crops)) +
   facet_wrap(~ crops, scales = "free")
 ```
 
-- Temperature thresholds (I gathered it myself....) 
+- Temperature thresholds
+  I gathered the temperature at which damage begins for each crop from published sources and compiled these thresholds into a CSV file. Look more into each source in the source_url column. 
 ```{r}
 # Crop Minimum Temperature threshold
-crop_thresholds <- read_csv('data/crop_cold_thresholds_clean.csv') |> 
+crop_thresholds <- read_csv(here('data/crop_cold_thresholds_clean.csv')) |> 
   filter(crop != "Cherries")
 ```
 
@@ -103,7 +108,7 @@ crop_thresholds <- read_csv('data/crop_cold_thresholds_clean.csv') |>
 
 ```{r}
 # Daily minimum temperature for 1898 - 2026:
-daily_night_temps <- read_csv('data/Stockton_dailytemp.csv') |> 
+daily_night_temps <- read_csv(here('data/Stockton_dailytemp.csv')) |> 
   clean_names() |> 
   select(name, date,tmin) |> 
   mutate(year = year(date)) |> 
@@ -149,7 +154,7 @@ for (i in seq_len(nrow(crop_thresholds))) {
 
 ```{r}
 # Evapotranspiration data 
-annual_eto <- read_csv('data/daily_eto_variance_report.csv') |> 
+annual_eto <- read_csv(here('data/daily_eto_variance_report.csv')) |> 
   clean_names() |> 
     select(date, target_year_e_to_in) |> 
     drop_na(target_year_e_to_in) |> 
@@ -174,7 +179,7 @@ annual_eto <- read_csv('data/daily_eto_variance_report.csv') |>
 
 ```{r}
 # San Joaquin Valley Water Year Hydrologic Classification:
-water_year_class <- read_csv('data/cdec-water-year-type-jun-2025.csv') |> 
+water_year_class <- read_csv(here('data/cdec-water-year-type-jun-2025.csv')) |> 
   clean_names() |> 
   filter(area == "San Joaquin Valley") |>
   mutate(water_class = case_when(
@@ -185,6 +190,16 @@ water_year_class <- read_csv('data/cdec-water-year-type-jun-2025.csv') |>
   water_class = factor(water_class, levels = c("normal", "wet", "dry"))) |>
   select(-wyt, -area) |>
   rename(year = wy)
+```
+
+## Combined Dataset 
+
+```{r}
+# Compile all of the cleaning and data together 
+crop_climate <-
+  inner_join(crop_yields, night_temp, by = join_by(year, crops == crop)) |>
+  inner_join(annual_eto,          by = "year") |>
+  inner_join(water_year_class, by = "year")
 ```
 
 # Analysis
@@ -204,15 +219,28 @@ I will fit a multiple linear regression on log yield with cold-night count as th
 
 Crop is included to account for differences in average yield between crops, with almonds, the county's top crop, as the reference. Year accounts for long-term gains in technology and management. To account for year-to-year water conditions, the model includes ETo (crop water demand), water class (natural water supply), and their interaction, since the effect of demand likely depends on supply. Normal years serve as the water-class reference, so wet- and dry-year effects are measured against typical conditions.
 
+
+
 $$
 \begin{aligned}
-\log(\text{yield}) = \; & \beta_0 + \beta_1\,\text{night_count} \\
-& + \beta_2\,\text{crops}_{\text{Blueberries}} + \beta_3\,\text{crops}_{\text{Tomatoes}} + \beta_4\,\text{crops}_{\text{Walnuts}} \\
-& + \beta_5\,\text{annual_eto} + \beta_6\,\text{water_class}_{\text{wet}} + \beta_7\,\text{water_class}_{\text{dry}} \\
-& + \beta_8\,(\text{annual_eto} \times \text{water_class}_{\text{wet}}) + \beta_9\,(\text{annual_eto} \times \text \\{water_class}_{\text{dry}}) + \varepsilon
-& \varepsilon \sim \mathcal{N}(0,\, \sigma)
+\log(\text{yield}) = \; & \beta_0 + \beta_1\,\text{NightCount} \\
+& + \beta_2\,\text{Blueberries} + \beta_3\,\text{Tomatoes} + \beta_4\,\text{Walnuts} \\
+& + \beta_5\,\text{ETo} + \beta_6\,\text{Wet} + \beta_7\,\text{Dry} \\
+& + \beta_8\,(\text{ETo} \times \text{Wet}) + \beta_9\,(\text{ETo} \times \text{Dry}) + \varepsilon \\
+& \varepsilon \sim \mathcal{N}(0,\, \sigma^2)
 \end{aligned}
 $$
+
+$$
+\begin{aligned}
+H_0 &: \beta_1 = 0 \\
+H_1 &: \beta_1 \neq 0
+\end{aligned}
+$$
+Here, NightCount is the number of cold nights (`night_count`); Blueberries, Tomatoes, and Walnuts are crop indicators with almonds as the reference; ETo is annual evapotranspiration (`annual_eto`); and Wet and Dry are water-year indicators with normal years as the reference.
+
+The null hypothesis states that cold nights have no association with yield; the alternative states that they do.
+
 ## Results
 ```{r}
 sjc_crops_model<- lm(log(yield) ~ night_count + crops + annual_eto * water_class, data = crop_climate)
@@ -237,9 +265,9 @@ Table: Regression coefficients (log yield)
 
 The response is in the log crop yield, to represent coefficients as % change to better explain the output and comparison. 
 
-- Night count in this model indicates a o.15% decrease in yield for each additional night_count. It is not significant. 
-- Crop terms all have a p-value greater less than 0.05. This is labeled as significant in the summary of the model, but these coeficients explain how they are diffrent from eachother and not related to our question of interest. Saying that crops have higher yields than almonds doesn't say anything on who is doing better with shifts in night temperatures. 
-- The remaining variabled were not siginificant. My variable for water_class:wet, water_class:dry and the intercept(beta_0) grabbed my attention because at a glance and without context it could be interpreted incorrectly. It would never occur to have negative crop yield or annual ETo is being 0 as it is an average of the entire year. 
+- **Cold nights (night_count):** Each additional cold night is associated with a 0.15% decrease in yield (b = −0.0015, p = 0.66; 95% CI ≈ −0.8% to +0.5% per night). The data show no evidence that cold nights reduce yield, and they rule out effects larger than about 1% per night.
+- **Crop terms:** All crop terms are significant (p < 0.001). Walnuts, blueberries and tomatoes have higher yields than almonds, the reference crop. These terms reflect differences in typical tons per acre between crops, not how each crop responds to cold nights. They do not address our question, and they account for most of the R² (0.939).
+- **ETo and water year:** The remaining terms were not significant. The intercept and the wet/dry main effects can be misleading on their own: they describe yield when annual ETo = 0, which never happens because annual totals are around 50 in. That is why their standard errors are large. Evaluated at mean ETo, the wet and dry effects are [insert values from emmeans].
 
 ```{r}
 # Plot with all crops in one 
@@ -265,30 +293,53 @@ ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
 ```
 
 
-
-# Limitations & Next steps
-- Each crops has diffrent yields and having a way to normalize units to compare each crop "apples to apples". 
-- Within the scop of this analysis I was unable to account for year changes associated with other things that impact crop yield like pests, technology, fertilization ect. 
-- Each crops has diffrent yields and having a way to normalize units to compare each crop "apples to apples"
-- Adding Year as a categorical factor could be a way to account for yearly changes not included in the data. 
-- Use more variety of crops and account for how their vunlerability shifts with their plant cycle. Cherries have recently been a huge topic of conversation a diseaster was declared due to massive damage found and the san joaquin county being the top producers of cherries. 
-- Finding a better solution to accounting for ETo and trying to find a way to develop a model that uses daily data instead of annually to account for drastic changes due to specific events or seasons that are hidden with annual averages. 
-
 # Conclusion & Next Steps 
 
 ## Conclusion
-Based on the completion of my analysis, this data does not provide strong evidence that night time temperature is associalted with lower crop yields in the San Joaquin County. This does not mean that warmer nights is not shortening yields or that night temperatures is not an important to consider for crop yields.
+Based on the completion of my analysis, this data does not provide strong evidence that night time temperature is associalted with lower crop yields in the San Joaquin County. We fail to reject the null hypothesis. There is no evidence that the number of cold nights is associated with yield for almonds, walnuts, tomatoes, or blueberries.
 
+This does not mean that warmer nights is not shortening yields or that colder nights are harmless to these crops.
 
+## Limitations and Future Work
 
+There are several reasons we may not have detected an effect, and each one suggests a next step:
 
-# Next steps
-- Each crops has diffrent yields and having a way to normalize units to compare each crop "apples to apples"
-- Adding Year as a categorical factor could be a way to account for yearly changes not included in the data. 
-- Use more variety of crops and account for how their vunlerability shifts with their plant cycle. Cherries have recently been a huge topic of conversation a diseaster was declared due to massive damage found and the san joaquin county being the top producers of cherries. 
-- Finding a better solution to accounting for ETo and trying to find a way to develop a model that uses daily data instead of annually to account for drastic changes due to specific events or seasons that are hidden with annual averages. 
-- Analysis in somewhere that is not california that has more weather extremes or expereinces in those thresholds. 
-- More data, when finding each data set they all were for diffrent ranges of time. With further resources and research there could potentially be a way to source more or better data. 
+- **Agricultural Improvements/Methods:** Growers use wind machines, irrigation, and other practices to protect crops on cold nights, which may offset losses.
+- **A single weather station:** Temperatures from one station may not reflect conditions across the county's orchards and fields. Future work could use temperatures from several stations.
+- **Comparing crops "apples to apples":** Each crop is measured in its own typical yield, so tons per acre of tomatoes and almonds aren't directly comparable. A way to normalize yields across crops would make comparisons clearer.
+- **Year-to-year changes:** Adding year as a categorical factor could account for yearly changes not captured in our data, such as new practices, prices, or pests.
+- **Timing within the plant cycle:** A crop's vulnerability changes through its growing cycle, peaking during stages like bloom. Future work could count only cold nights during each crop's most vulnerable months and include more crops. Cherries are an important candidate: San Joaquin County is a top cherry producer, and a disaster was recently declared after major damage to the crop.
+- **Daily instead of annual data:** Annual ETo and annual counts can hide short, extreme events and seasonal shifts. A model built on daily data could capture the effects of specific events that annual averages smooth over.
+- **Location:** California's climate means temperatures rarely cross certain crops damaging thresholds. Repeating this analysis in a region with more extreme weather could show whether cold nights matter where they happen more often.
+- **Limited data:** With about 100 crop-year observations, and each dataset covering a different range of years, small effects are hard to detect. With more resources, longer and more consistent records could be sourced.
+
 
 # Refrences
 
+California Department of Water Resources. (n.d.). CIMIS - California irrigation management information system. Ca.Gov. Retrieved December 11, 2026, from https://cimis.water.ca.gov/stations/station-list
+
+Crops | Fruit & Nut Research & Information Center. (2025). Ucdavis.Edu. https://fruitsandnuts.ucdavis.edu/crops
+
+Daniels, J. (2018, February 23). Freeze leaves California’s almond growers fearing “significant” damage. CNBC. https://www.cnbc.com/2018/02/23/freeze-leaves-californias-almond-growers-fearing-significant-damage.html
+
+Frosts, S. (2023, May 3). SJV trees and vines. SJV Trees and Vines. https://www.sjvtandv.com/blog/passive-measures-to-reduce-impacts-of-late-spring-frosts
+
+Harter, M. (2009). Blueberries in your garden. University of California Cooperative Extension. https://ucanr.edu/sites/default/files/2011-06/111737.pdf
+
+(2010, March 9). Orchard tasks to help prevent frost damage. The Almond Doctor. https://www.thealmonddoctor.com/blog/orchard-tasks-to-help-prevent-frost-damage
+
+Pathak, T., Maskey, M., Dahlberg, J., Kearns, F., Bali, K., & Zaccaria, D. (2018). Climate change trends and impacts on California agriculture: A detailed review. Agronomy, 8(3), 25. https://doi.org/10.3390/agronomy8030025
+
+Program, S. I. (2026). Freezing and frost damage to walnut. UC Statewide IPM Program (UC IPM). https://ipm.ucanr.edu/home-and-landscape/freezing-and-frost-damage-to-walnut/
+
+San Joaquin County. (n.d.). San Joaquin County 2025 crop report. Retrieved December 11, 2026, from https://www.sjgov.org/docs/default-source/agricultural-commissioner-documents/croprpt-archive/2020to2029/sjc_cr2025.pdf?sfvrsn=6f5b1997_1
+
+Statewide IPM Program, Agriculture and Natural Resources, University of California Regents of the University of California. (2026). Freezing and frost damage to Almond. UC Statewide IPM Program (UC IPM). https://ipm.ucanr.edu/home-and-landscape/freezing-and-frost-damage-to-almond/
+
+Tobias, M., & Food Gardening Specialists. (2019). Vegetable planting summary for Sonoma County. Master Gardeners of Sonoma County. https://ucanr.edu/sites/default/files/2021-01/30787.pdf
+
+Tomato problems. (2025, December 7). UC Agriculture and Natural Resources. https://ucanr.edu/site/uc-master-gardeners-placer-county/article/tomato-problems
+
+Veronica. (2012, September 14). Pruning blueberries (frost protection section) [Cultural practices guide]. https://ucanr.edu/sites/default/files/2012-09/153061.pdf
+
+Woodyard, C. (2026, May 15). Cherry crop damage worse than feared: San Joaquin County declares 2nd disaster. Stocktonia. Stocktonia News. https://stocktonia.org/news/business/2026/05/15/cherry-crop-damage-disaster-declaration-san-joaquin-county/
