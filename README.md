@@ -11,6 +11,8 @@ Karla Ramos [[GitHub Profile](https://github.com/Karlavramos)]
 
 The purpose of this analysis is to explore how often nighttime temperatures have dropped below approximate crop damage thresholds, and whether those cold nights are associated with changes in crop yield. I focus on the crops with some of the biggest impact on San Joaquin County's local economy, which are also a source of employment for many people.
 
+Blog post website: https://karlavramos.github.io/sjcounty-night-temp-crop-yields/reports/blog-post.html
+
 
 ## Repository Contents
 
