@@ -82,6 +82,7 @@ clean_names() |>
 ```
 
 ```{r}
+#| fig-cap: "Annual yield trends for four crops, 2000–2023. Each crop panel uses its own y-axis scale."
 # Custom color pallete for each crop 
 crop_colours <- c(Almonds     = "#b59e85",
                   Blueberries = "#464196",
@@ -94,7 +95,6 @@ ggplot(crop_yields, aes(x = year, y = yield, colour = crops)) +
   scale_colour_manual(values = crop_colours) +
   facet_wrap(~ crops, scales = "free")
 
-#| fig-cap: "Annual yield trends for four crops, 2000–2023. Each crop panel uses its own y-axis scale."
 ```
 
 - Temperature thresholds
@@ -118,6 +118,7 @@ daily_night_temps <- read_csv(here('data/Stockton_dailytemp.csv')) |>
 ```
 
 ```{r}
+#| fig-cap: "Daily minimum temperatures, 1995–2025. Dashed lines mark each crop's frost threshold, the temperature below which the crop risks damage."
 daily_night_temps |>
   cross_join(crop_thresholds) |> 
   ggplot(aes(date, tmin)) +
@@ -130,7 +131,6 @@ daily_night_temps |>
        x = NULL, y = "Daily minimum temperature (°F)") +
   theme_minimal()
 
-#| fig-cap: "Daily minimum temperatures, 1995–2025. Dashed lines mark each crop's frost threshold, the temperature below which the crop risks damage."
 ```
 
 - Night Counts: 
@@ -274,6 +274,7 @@ The response is in the log crop yield, to represent coefficients as % change to 
 - **ETo and water year:** The remaining terms were not significant. The intercept and the wet/dry main effects can be misleading on their own: they describe yield when annual ETo = 0, which never happens because annual totals are around 50 in. That is why their standard errors are large. Evaluated at mean ETo, the wet and dry effects are [insert values from emmeans].
 
 ```{r}
+#| fig-cap: "Yield versus nights below each crop's cold threshold (log scale). Tomato and blueberry yields decline slightly with more cold nights, while almond yields rise, possibly because almonds need winter chill."
 # Plot with all crops in one 
 ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
   geom_point(alpha = 0.6) +
@@ -284,10 +285,10 @@ ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
        colour = "Crop", fill = "Crop") +
   theme_bw()
 
-#| fig-cap: "Yield versus nights below each crop's cold threshold (log scale). Tomato and blueberry yields decline slightly with more cold nights, while almond yields rise, possibly because almonds need winter chill."
 ```
 
 ```{r}
+#| fig-cap: "Yield versus nights, Y-axes differ by crop ; shaded bands are 95% CIs."
 ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
   geom_point(alpha = 0.6) +
   geom_smooth(method = "lm", alpha = 0.15) +
@@ -296,7 +297,6 @@ ggplot(crop_climate, aes(night_count, yield, colour = crops, fill = crops)) +
   labs(x = "Nights below cold threshold", y = "Yield") +
   theme_bw() +
   theme(legend.position = "none")
-#| fig-cap: "Yield versus nights, Y-axes differ by crop ; shaded bands are 95% CIs."
 ```
 
 
